@@ -215,21 +215,26 @@ app.get('/api/users/:id', authenticateToken, async (req, res) => {
   }
 })
 
-// Get leaderboard (with type filter)
+// Get leaderboard (with type filter, pagination, and search)
 app.get('/api/users/leaderboard/top', authenticateToken, async (req, res) => {
   try {
     const type = req.query.type || 'global' // global, friends, organization
-    let users = []
+    const page = parseInt(req.query.page) || 1
+    const limit = parseInt(req.query.limit) || 10
+    const search = req.query.search || ''
+
+    const options = { page, limit, search }
+    let result = {}
 
     if (type === 'global') {
-      users = await db.getGlobalLeaderboard()
+      result = await db.getGlobalLeaderboard(options)
     } else if (type === 'friends') {
-      users = await db.getFriendsLeaderboard(req.user.id)
+      result = await db.getFriendsLeaderboard(req.user.id, options)
     } else if (type === 'organization') {
-      users = await db.getOrganizationLeaderboard(req.user.id)
+      result = await db.getOrganizationLeaderboard(req.user.id, options)
     }
 
-    res.json(users)
+    res.json(result)
   } catch (error) {
     console.error('Get leaderboard error:', error)
     res.status(500).json({ error: 'Server error' })
@@ -248,6 +253,31 @@ app.get('/api/users/search', authenticateToken, async (req, res) => {
     res.json(users)
   } catch (error) {
     console.error('Search users error:', error)
+    res.status(500).json({ error: 'Server error' })
+  }
+})
+
+// Update user visibility
+app.patch('/api/users/visibility', authenticateToken, async (req, res) => {
+  try {
+    const { visibility } = req.body
+
+    if (!visibility) {
+      return res.status(400).json({ error: 'Visibility is required' })
+    }
+
+    const updatedUser = await db.updateUserVisibility(req.user.id, visibility)
+
+    if (!updatedUser) {
+      return res.status(404).json({ error: 'User not found' })
+    }
+
+    res.json(updatedUser)
+  } catch (error) {
+    console.error('Update visibility error:', error)
+    if (error.message === 'Invalid visibility value') {
+      return res.status(400).json({ error: error.message })
+    }
     res.status(500).json({ error: 'Server error' })
   }
 })
@@ -309,6 +339,18 @@ app.get('/api/praises/user/:userId', authenticateToken, async (req, res) => {
     res.json(praises)
   } catch (error) {
     console.error('Get user praises error:', error)
+    res.status(500).json({ error: 'Server error' })
+  }
+})
+
+// Get recent activity feed
+app.get('/api/praises/recent', authenticateToken, async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 100
+    const activities = await db.getRecentActivity(limit)
+    res.json(activities)
+  } catch (error) {
+    console.error('Get recent activity error:', error)
     res.status(500).json({ error: 'Server error' })
   }
 })

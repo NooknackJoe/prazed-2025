@@ -76,8 +76,18 @@ export const users = {
     return handleResponse(response)
   },
 
-  async getLeaderboard(type = 'global') {
-    const response = await fetch(`${API_URL}/api/users/leaderboard/top?type=${type}`, {
+  async getLeaderboard(type = 'global', page = 1, limit = 10, search = '') {
+    const params = new URLSearchParams({
+      type,
+      page: page.toString(),
+      limit: limit.toString()
+    })
+
+    if (search) {
+      params.append('search', search)
+    }
+
+    const response = await fetch(`${API_URL}/api/users/leaderboard/top?${params}`, {
       headers: {
         'Authorization': `Bearer ${getToken()}`
       }
@@ -90,6 +100,18 @@ export const users = {
       headers: {
         'Authorization': `Bearer ${getToken()}`
       }
+    })
+    return handleResponse(response)
+  },
+
+  async updateVisibility(visibility) {
+    const response = await fetch(`${API_URL}/api/users/visibility`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({ visibility })
     })
     return handleResponse(response)
   }
@@ -120,6 +142,15 @@ export const praises = {
 
   async getByUserId(userId) {
     const response = await fetch(`${API_URL}/api/praises/user/${userId}`, {
+      headers: {
+        'Authorization': `Bearer ${getToken()}`
+      }
+    })
+    return handleResponse(response)
+  },
+
+  async getRecent(limit = 100) {
+    const response = await fetch(`${API_URL}/api/praises/recent?limit=${limit}`, {
       headers: {
         'Authorization': `Bearer ${getToken()}`
       }

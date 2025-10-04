@@ -98,6 +98,22 @@ export async function updateUserPoints(userId, pointsChange) {
   return null
 }
 
+export async function updateUserVisibility(userId, visibility) {
+  const db = await readDB()
+  const userIndex = db.users.findIndex(u => u.id === userId)
+  if (userIndex !== -1) {
+    // Validate visibility value
+    if (!['global', 'friends', 'organization'].includes(visibility)) {
+      throw new Error('Invalid visibility value')
+    }
+    db.users[userIndex].visibility = visibility
+    await writeDB(db)
+    const { password, ...userWithoutPassword } = db.users[userIndex]
+    return userWithoutPassword
+  }
+  return null
+}
+
 // Praise operations
 export async function createPraise(praiseData) {
   const db = await readDB()
@@ -127,6 +143,43 @@ export async function getPraisesByUserId(userId) {
 export async function getAllPraises() {
   const db = await readDB()
   return db.praises
+}
+
+export async function getRecentActivity(limit = 100) {
+  const db = await readDB()
+
+  // Get most recent praises sorted by createdAt
+  const recentPraises = db.praises
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, limit)
+
+  // Enrich with user details
+  const activities = await Promise.all(
+    recentPraises.map(async (praise) => {
+      const fromUser = await getUserById(praise.fromUserId)
+      const toUser = await getUserById(praise.toUserId)
+
+      return {
+        id: praise.id,
+        type: praise.type,
+        message: praise.message,
+        points: praise.points,
+        createdAt: praise.createdAt,
+        fromUser: fromUser ? {
+          id: fromUser.id,
+          name: fromUser.name,
+          avatar: fromUser.avatar
+        } : null,
+        toUser: toUser ? {
+          id: toUser.id,
+          name: toUser.name,
+          avatar: toUser.avatar
+        } : null
+      }
+    })
+  )
+
+  return activities
 }
 
 // OAuth operations
@@ -300,39 +353,124 @@ export async function acceptInvitation(invitationId) {
   return db.invitations[invitationIndex]
 }
 
-// Leaderboard operations
-export async function getGlobalLeaderboard() {
+// Leaderboard operations with pagination and search
+export async function getGlobalLeaderboard(options = {}) {
+  const { page = 1, limit = 10, search = '' } = options
   const db = await readDB()
-  return db.users
+
+  // First, get all users sorted by points and assign ranks
+  let allUsers = db.users
     .filter(u => u.visibility === 'global')
     .map(({ password, ...user }) => user)
     .sort((a, b) => b.points - a.points)
+    .map((user, index) => ({ ...user, rank: index + 1 }))
+
+  // Apply search filter after ranking
+  let filteredUsers = allUsers
+  if (search && search.length > 0) {
+    const lowerSearch = search.toLowerCase()
+    filteredUsers = allUsers.filter(u => u.name.toLowerCase().includes(lowerSearch))
+  }
+
+  const total = filteredUsers.length
+  const totalPages = Math.ceil(total / limit)
+  const startIndex = (page - 1) * limit
+  const endIndex = startIndex + limit
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex)
+
+  return {
+    users: paginatedUsers,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages
+    }
+  }
 }
 
-export async function getFriendsLeaderboard(userId) {
+export async function getFriendsLeaderboard(userId, options = {}) {
+  const { page = 1, limit = 10, search = '' } = options
   const db = await readDB()
   const contactIds = db.contacts
     .filter(c => c.userId1 === userId || c.userId2 === userId)
     .map(c => c.userId1 === userId ? c.userId2 : c.userId1)
 
-  return db.users
+  // First, get all friends sorted by points and assign ranks
+  let allUsers = db.users
     .filter(u => contactIds.includes(u.id))
     .map(({ password, ...user }) => user)
     .sort((a, b) => b.points - a.points)
+    .map((user, index) => ({ ...user, rank: index + 1 }))
+
+  // Apply search filter after ranking
+  let filteredUsers = allUsers
+  if (search && search.length > 0) {
+    const lowerSearch = search.toLowerCase()
+    filteredUsers = allUsers.filter(u => u.name.toLowerCase().includes(lowerSearch))
+  }
+
+  const total = filteredUsers.length
+  const totalPages = Math.ceil(total / limit)
+  const startIndex = (page - 1) * limit
+  const endIndex = startIndex + limit
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex)
+
+  return {
+    users: paginatedUsers,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages
+    }
+  }
 }
 
-export async function getOrganizationLeaderboard(userId) {
+export async function getOrganizationLeaderboard(userId, options = {}) {
+  const { page = 1, limit = 10, search = '' } = options
   const db = await readDB()
   const user = await getUserById(userId)
 
   if (!user || !user.emailDomain) {
-    return []
+    return {
+      users: [],
+      pagination: { page: 1, limit, total: 0, totalPages: 0, hasMore: false }
+    }
   }
 
-  return db.users
+  // First, get all org members sorted by points and assign ranks
+  let allUsers = db.users
     .filter(u => u.emailDomain === user.emailDomain && u.id !== userId)
     .map(({ password, ...user }) => user)
     .sort((a, b) => b.points - a.points)
+    .map((user, index) => ({ ...user, rank: index + 1 }))
+
+  // Apply search filter after ranking
+  let filteredUsers = allUsers
+  if (search && search.length > 0) {
+    const lowerSearch = search.toLowerCase()
+    filteredUsers = allUsers.filter(u => u.name.toLowerCase().includes(lowerSearch))
+  }
+
+  const total = filteredUsers.length
+  const totalPages = Math.ceil(total / limit)
+  const startIndex = (page - 1) * limit
+  const endIndex = startIndex + limit
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex)
+
+  return {
+    users: paginatedUsers,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasMore: page < totalPages
+    }
+  }
 }
 
 export async function searchUsers(query, currentUserId) {

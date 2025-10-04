@@ -13,10 +13,21 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('')
   const [users, setUsers] = useState([])
   const [leaderboard, setLeaderboard] = useState([])
+  const [leaderboardPagination, setLeaderboardPagination] = useState(null)
+  const [leaderboardPage, setLeaderboardPage] = useState(1)
+  const [leaderboardSearch, setLeaderboardSearch] = useState('')
   const [contactRequests, setContactRequests] = useState([])
+  const [recentActivity, setRecentActivity] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'vibrant')
+  const [toast, setToast] = useState(null)
+
+  // Show toast notification
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => setToast(null), 3000) // Auto-dismiss after 3 seconds
+  }
 
   // Apply theme on mount and when theme changes
   useEffect(() => {
@@ -35,6 +46,7 @@ function App() {
           await loadUsers()
           await loadLeaderboard('global')
           await loadContactRequests()
+          await loadRecentActivity()
         } catch (err) {
           console.error('Auth check failed:', err)
           auth.logout()
@@ -44,6 +56,43 @@ function App() {
     }
     checkAuth()
   }, [])
+
+  // Auto-refresh leaderboard and activity when viewing those tabs
+  useEffect(() => {
+    if (!isLoggedIn) return
+
+    let intervalId
+
+    if (activeTab === 'leaderboard') {
+      // Refresh leaderboard every 10 seconds
+      console.log('Setting up leaderboard auto-refresh...')
+      intervalId = setInterval(() => {
+        console.log('Auto-refreshing leaderboard...')
+        loadLeaderboard(leaderboardType, leaderboardPage, leaderboardSearch)
+      }, 10000)
+    } else if (activeTab === 'activity') {
+      // Refresh activity feed every 10 seconds
+      console.log('Setting up activity auto-refresh...')
+      intervalId = setInterval(() => {
+        console.log('Auto-refreshing activity...')
+        loadRecentActivity()
+      }, 10000)
+    } else if (activeTab === 'praise') {
+      // Refresh users list every 10 seconds when on praise tab
+      console.log('Setting up users auto-refresh...')
+      intervalId = setInterval(() => {
+        console.log('Auto-refreshing users...')
+        loadUsers()
+      }, 10000)
+    }
+
+    return () => {
+      if (intervalId) {
+        console.log('Clearing auto-refresh interval')
+        clearInterval(intervalId)
+      }
+    }
+  }, [activeTab, isLoggedIn, leaderboardType, leaderboardPage, leaderboardSearch])
 
   const loadUsers = async () => {
     try {
@@ -55,10 +104,11 @@ function App() {
     }
   }
 
-  const loadLeaderboard = async (type) => {
+  const loadLeaderboard = async (type, page = 1, search = '') => {
     try {
-      const data = await usersAPI.getLeaderboard(type)
-      setLeaderboard(data)
+      const data = await usersAPI.getLeaderboard(type, page, 10, search)
+      setLeaderboard(data.users)
+      setLeaderboardPagination(data.pagination)
     } catch (err) {
       console.error('Failed to load leaderboard:', err)
     }
@@ -73,23 +123,33 @@ function App() {
     }
   }
 
+  const loadRecentActivity = async () => {
+    try {
+      const activities = await praisesAPI.getRecent(100)
+      setRecentActivity(activities)
+    } catch (err) {
+      console.error('Failed to load recent activity:', err)
+    }
+  }
+
   const handlePraise = async (userId, praiseType) => {
     try {
+      const user = users.find(u => u.id === userId)
       await praisesAPI.create(userId, praiseType)
 
-      // Reload users and leaderboard to get updated points
+      // Reload users, leaderboard, and activity to get updated points
       await loadUsers()
       await loadLeaderboard(leaderboardType)
+      await loadRecentActivity()
 
       // Update current user points
       const updatedUser = await auth.getCurrentUser()
       setCurrentUser(updatedUser)
 
-      const user = users.find(u => u.id === userId)
-      alert(`Praised ${user.name} for ${praiseType}! +10 points`)
+      showToast(`✨ Praised ${user.name}! +10 points`, 'success')
     } catch (err) {
       console.error('Failed to create praise:', err)
-      alert('Failed to send praise. Please try again.')
+      showToast('Failed to send praise. Please try again.', 'error')
     }
   }
 
@@ -103,7 +163,20 @@ function App() {
 
   const handleLeaderboardTypeChange = (type) => {
     setLeaderboardType(type)
-    loadLeaderboard(type)
+    setLeaderboardPage(1)
+    setLeaderboardSearch('')
+    loadLeaderboard(type, 1, '')
+  }
+
+  const handleLeaderboardPageChange = (newPage) => {
+    setLeaderboardPage(newPage)
+    loadLeaderboard(leaderboardType, newPage, leaderboardSearch)
+  }
+
+  const handleLeaderboardSearch = (search) => {
+    setLeaderboardSearch(search)
+    setLeaderboardPage(1)
+    loadLeaderboard(leaderboardType, 1, search)
   }
 
   const filteredUsers = users.filter(user =>
@@ -133,9 +206,27 @@ function App() {
 
   return (
     <div className="app">
+      {toast && (
+        <div className={`toast toast-${toast.type}`}>
+          {toast.message}
+        </div>
+      )}
       <header className="header">
         <div className="header-content">
-          <div className="logo">🎉 Prazed</div>
+          <div
+            className="logo"
+            onClick={() => {
+              setActiveTab('praise')
+              setSearchQuery('')
+              loadUsers()
+              loadLeaderboard('global')
+              loadContactRequests()
+              loadRecentActivity()
+            }}
+            style={{ cursor: 'pointer' }}
+          >
+            🎉 Prazed
+          </div>
           <div className="header-actions">
             <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
             {contactRequests.length > 0 && (
@@ -180,6 +271,12 @@ function App() {
             🏆 Leaderboard
           </button>
           <button
+            className={`tab ${activeTab === 'activity' ? 'active' : ''}`}
+            onClick={() => setActiveTab('activity')}
+          >
+            📰 Recent Activity
+          </button>
+          <button
             className={`tab ${activeTab === 'find-friends' ? 'active' : ''}`}
             onClick={() => setActiveTab('find-friends')}
           >
@@ -195,6 +292,12 @@ function App() {
               <span className="tab-badge">{contactRequests.length}</span>
             </button>
           )}
+          <button
+            className={`tab ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setActiveTab('settings')}
+          >
+            ⚙️ Settings
+          </button>
         </div>
 
         {activeTab === 'praise' && (
@@ -229,7 +332,16 @@ function App() {
             currentType={leaderboardType}
             onTypeChange={handleLeaderboardTypeChange}
             currentUser={currentUser}
+            pagination={leaderboardPagination}
+            currentPage={leaderboardPage}
+            onPageChange={handleLeaderboardPageChange}
+            searchQuery={leaderboardSearch}
+            onSearch={handleLeaderboardSearch}
           />
+        )}
+
+        {activeTab === 'activity' && (
+          <RecentActivity activities={recentActivity} />
         )}
 
         {activeTab === 'find-friends' && (
@@ -245,6 +357,15 @@ function App() {
             onUpdate={() => {
               loadContactRequests()
               loadUsers()
+            }}
+          />
+        )}
+
+        {activeTab === 'settings' && (
+          <Settings
+            currentUser={currentUser}
+            onUpdate={(updatedUser) => {
+              setCurrentUser(updatedUser)
             }}
           />
         )}
@@ -454,7 +575,7 @@ function UserCard({ user, onPraise }) {
     { emoji: '💡', label: 'Great idea', type: 'idea' },
     { emoji: '❤️', label: 'Act of kindness', type: 'kindness' },
     { emoji: '🎯', label: 'Excellent work', type: 'work' },
-    { emoji: '🌟', label: 'Going above & beyond', type: 'extra' },
+    { emoji: '🌟', label: 'Going above & beyond', type: 'above-beyond' },
   ]
 
   return (
@@ -485,7 +606,7 @@ function UserCard({ user, onPraise }) {
               className="praise-button"
               style={{ fontSize: '0.875rem', padding: '0.5rem 1rem' }}
               onClick={() => {
-                onPraise(user.id, option.label)
+                onPraise(user.id, option.type)
                 setShowPraiseOptions(false)
               }}
             >
@@ -509,7 +630,35 @@ function UserCard({ user, onPraise }) {
   )
 }
 
-function Leaderboard({ users, currentType, onTypeChange, currentUser }) {
+function Leaderboard({ users, currentType, onTypeChange, currentUser, pagination, currentPage, onPageChange, searchQuery, onSearch }) {
+  const [localSearch, setLocalSearch] = useState(searchQuery)
+
+  const handleSearchChange = (e) => {
+    const value = e.target.value
+    setLocalSearch(value)
+  }
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    onSearch(localSearch)
+  }
+
+  const getRankDisplay = (user) => {
+    const rank = user.rank
+    if (rank === 1) return '🥇'
+    if (rank === 2) return '🥈'
+    if (rank === 3) return '🥉'
+    return `#${rank}`
+  }
+
+  const getRankClass = (user) => {
+    const rank = user.rank
+    if (rank === 1) return 'top-1'
+    if (rank === 2) return 'top-2'
+    if (rank === 3) return 'top-3'
+    return ''
+  }
+
   return (
     <div className="leaderboard">
       <h2>🏆 Leaderboard</h2>
@@ -537,16 +686,43 @@ function Leaderboard({ users, currentType, onTypeChange, currentUser }) {
         )}
       </div>
 
+      <div className="search-bar">
+        <form onSubmit={handleSearchSubmit}>
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Search leaderboard by name..."
+            value={localSearch}
+            onChange={handleSearchChange}
+          />
+        </form>
+      </div>
+
+      {pagination && (
+        <div className="leaderboard-info-bar" style={{
+          padding: '0.75rem 1rem',
+          background: 'var(--bg-light)',
+          borderRadius: '8px',
+          marginBottom: '1rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: '0.875rem',
+          color: 'var(--text-gray)'
+        }}>
+          <span>
+            Showing {users.length > 0 ? (currentPage - 1) * 10 + 1 : 0} - {(currentPage - 1) * 10 + users.length} of {pagination.total} users
+          </span>
+          <span>Page {currentPage} of {pagination.totalPages}</span>
+        </div>
+      )}
+
       <div className="leaderboard-list">
         {users.length > 0 ? (
-          users.map((user, index) => (
+          users.map((user) => (
             <div key={user.id} className="leaderboard-item">
-              <div className={`leaderboard-rank ${
-                index === 0 ? 'top-1' :
-                index === 1 ? 'top-2' :
-                index === 2 ? 'top-3' : ''
-              }`}>
-                {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`}
+              <div className={`leaderboard-rank ${getRankClass(user)}`}>
+                {getRankDisplay(user)}
               </div>
               <div className="leaderboard-avatar">{user.avatar}</div>
               <div className="leaderboard-info">
@@ -557,7 +733,157 @@ function Leaderboard({ users, currentType, onTypeChange, currentUser }) {
             </div>
           ))
         ) : (
-          <p>No users yet in this leaderboard. {currentType === 'friends' && 'Add some friends to see them here!'}</p>
+          <p>No users found. {currentType === 'friends' && !searchQuery && 'Add some friends to see them here!'}</p>
+        )}
+      </div>
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="pagination" style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '0.5rem',
+          marginTop: '1.5rem',
+          padding: '1rem'
+        }}>
+          <button
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="filter-button"
+            style={{
+              opacity: currentPage === 1 ? 0.5 : 1,
+              cursor: currentPage === 1 ? 'not-allowed' : 'pointer'
+            }}
+          >
+            ← Previous
+          </button>
+
+          {[...Array(Math.min(5, pagination.totalPages))].map((_, i) => {
+            let pageNum
+            if (pagination.totalPages <= 5) {
+              pageNum = i + 1
+            } else if (currentPage <= 3) {
+              pageNum = i + 1
+            } else if (currentPage >= pagination.totalPages - 2) {
+              pageNum = pagination.totalPages - 4 + i
+            } else {
+              pageNum = currentPage - 2 + i
+            }
+
+            return (
+              <button
+                key={pageNum}
+                onClick={() => onPageChange(pageNum)}
+                className={`filter-button ${currentPage === pageNum ? 'active' : ''}`}
+              >
+                {pageNum}
+              </button>
+            )
+          })}
+
+          <button
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === pagination.totalPages}
+            className="filter-button"
+            style={{
+              opacity: currentPage === pagination.totalPages ? 0.5 : 1,
+              cursor: currentPage === pagination.totalPages ? 'not-allowed' : 'pointer'
+            }}
+          >
+            Next →
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RecentActivity({ activities }) {
+  // Helper function to format relative time
+  const getTimeAgo = (timestamp) => {
+    const now = new Date()
+    const activityTime = new Date(timestamp)
+    const diffInSeconds = Math.floor((now - activityTime) / 1000)
+
+    if (diffInSeconds < 60) {
+      return `${diffInSeconds} second${diffInSeconds !== 1 ? 's' : ''} ago`
+    } else if (diffInSeconds < 3600) {
+      const minutes = Math.floor(diffInSeconds / 60)
+      return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`
+    } else if (diffInSeconds < 86400) {
+      const hours = Math.floor(diffInSeconds / 3600)
+      return `${hours} hour${hours !== 1 ? 's' : ''} ago`
+    } else {
+      const days = Math.floor(diffInSeconds / 86400)
+      return `${days} day${days !== 1 ? 's' : ''} ago`
+    }
+  }
+
+  // Helper to get praise type emoji (matching UserCard praise options)
+  const getPraiseEmoji = (type) => {
+    const emojiMap = {
+      'help': '🤝',
+      'idea': '💡',
+      'kindness': '❤️',
+      'work': '🎯',
+      'above-beyond': '🌟'
+    }
+    return emojiMap[type] || '👏'
+  }
+
+  // Helper to get praise type label (matching UserCard praise options)
+  const getPraiseLabel = (type) => {
+    const labelMap = {
+      'help': 'Helped me out',
+      'idea': 'Great idea',
+      'kindness': 'Act of kindness',
+      'work': 'Excellent work',
+      'above-beyond': 'Going above & beyond'
+    }
+    return labelMap[type] || type
+  }
+
+  return (
+    <div className="activity-feed">
+      <h2>📰 Recent Activity</h2>
+      <p style={{ color: 'var(--text-gray)', marginBottom: '1.5rem' }}>
+        Latest {activities.length} praise activities across the platform
+      </p>
+
+      <div className="activity-list">
+        {activities.length > 0 ? (
+          activities.map((activity) => (
+            <div key={activity.id} className="activity-item">
+              <div className="activity-avatars">
+                <div className="activity-avatar activity-avatar-from">
+                  {activity.fromUser?.avatar}
+                </div>
+                <div className="activity-arrow">→</div>
+                <div className="activity-avatar activity-avatar-to">
+                  {activity.toUser?.avatar}
+                </div>
+              </div>
+
+              <div className="activity-content">
+                <div className="activity-text">
+                  <strong>{activity.fromUser?.name}</strong> praised{' '}
+                  <strong>{activity.toUser?.name}</strong> for{' '}
+                  <span className="activity-type">
+                    {getPraiseEmoji(activity.type)} {getPraiseLabel(activity.type)}
+                  </span>
+                </div>
+                {activity.message && (
+                  <div className="activity-message">"{activity.message}"</div>
+                )}
+                <div className="activity-meta">
+                  <span className="activity-points">+{activity.points} points</span>
+                  <span className="activity-time">{getTimeAgo(activity.createdAt)}</span>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p>No recent activity yet. Be the first to praise someone!</p>
         )}
       </div>
     </div>
@@ -876,6 +1202,112 @@ function ThemeSelector({ currentTheme, onThemeChange }) {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+// Settings Component
+function Settings({ currentUser, onUpdate }) {
+  const [visibility, setVisibility] = useState(currentUser?.visibility || 'global')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState(null)
+
+  const handleUpdateVisibility = async (newVisibility) => {
+    setSaving(true)
+    setMessage(null)
+
+    try {
+      const updatedUser = await usersAPI.updateVisibility(newVisibility)
+      setVisibility(newVisibility)
+      onUpdate(updatedUser)
+      setMessage({ type: 'success', text: 'Visibility updated successfully!' })
+    } catch (error) {
+      console.error('Error updating visibility:', error)
+      setMessage({ type: 'error', text: error.message || 'Failed to update visibility' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="settings-container">
+      <h2>⚙️ Settings</h2>
+
+      <div className="settings-section">
+        <h3>Privacy & Visibility</h3>
+        <p className="settings-description">
+          Control who can see your profile on the leaderboards. This affects which leaderboards you appear on.
+        </p>
+
+        <div className="visibility-options">
+          <button
+            className={`visibility-option ${visibility === 'global' ? 'active' : ''}`}
+            onClick={() => handleUpdateVisibility('global')}
+            disabled={saving}
+          >
+            <div className="option-icon">🌍</div>
+            <div className="option-content">
+              <div className="option-title">Global</div>
+              <div className="option-description">Visible to everyone on the platform</div>
+            </div>
+            {visibility === 'global' && <div className="option-check">✓</div>}
+          </button>
+
+          <button
+            className={`visibility-option ${visibility === 'friends' ? 'active' : ''}`}
+            onClick={() => handleUpdateVisibility('friends')}
+            disabled={saving}
+          >
+            <div className="option-icon">👥</div>
+            <div className="option-content">
+              <div className="option-title">Friends Only</div>
+              <div className="option-description">Only visible to your friends</div>
+            </div>
+            {visibility === 'friends' && <div className="option-check">✓</div>}
+          </button>
+
+          <button
+            className={`visibility-option ${visibility === 'organization' ? 'active' : ''}`}
+            onClick={() => handleUpdateVisibility('organization')}
+            disabled={saving}
+          >
+            <div className="option-icon">🏢</div>
+            <div className="option-content">
+              <div className="option-title">Organization Only</div>
+              <div className="option-description">Only visible to your organization ({currentUser?.organization})</div>
+            </div>
+            {visibility === 'organization' && <div className="option-check">✓</div>}
+          </button>
+        </div>
+
+        {message && (
+          <div className={`settings-message ${message.type}`}>
+            {message.text}
+          </div>
+        )}
+      </div>
+
+      <div className="settings-section">
+        <h3>Profile Information</h3>
+        <div className="profile-info">
+          <div className="info-row">
+            <span className="info-label">Name:</span>
+            <span className="info-value">{currentUser?.name}</span>
+          </div>
+          <div className="info-row">
+            <span className="info-label">Email:</span>
+            <span className="info-value">{currentUser?.email}</span>
+          </div>
+          <div className="info-row">
+            <span className="info-label">Organization:</span>
+            <span className="info-value">{currentUser?.organization}</span>
+          </div>
+          <div className="info-row">
+            <span className="info-label">Total Points:</span>
+            <span className="info-value">{currentUser?.points}</span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

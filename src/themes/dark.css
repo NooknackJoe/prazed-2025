@@ -1,0 +1,241 @@
+/* Theme: Dark Mode Premium */
+:root[data-theme="dark"] {
+  /* Dark theme with neon accents */
+  --primary-blue: #00E5FF;
+  --primary-purple: #A78BFA;
+  --accent-orange: #FFA726;
+  --accent-pink: #FF4081;
+  --success-green: #00E676;
+  --warning-yellow: #FFD600;
+  --bg-light: #121212;
+  --bg-white: #1E1E1E;
+  --bg-elevated: #2D2D2D;
+  --text-dark: #E0E0E0;
+  --text-gray: #9E9E9E;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --shadow-hover: rgba(0, 0, 0, 0.7);
+
+  /* Neon glow effects */
+  --glow-blue: 0 0 20px rgba(0, 229, 255, 0.3);
+  --glow-purple: 0 0 20px rgba(167, 139, 250, 0.3);
+  --glow-green: 0 0 20px rgba(0, 230, 118, 0.3);
+}
+
+:root[data-theme="dark"] body {
+  background: var(--bg-light);
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .app {
+  background: var(--bg-light);
+}
+
+:root[data-theme="dark"] .logo {
+  color: var(--primary-blue);
+  text-shadow: var(--glow-blue);
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .header {
+  background: var(--bg-white);
+  border-bottom: 1px solid #333;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme="dark"] .user-card {
+  background: var(--bg-white);
+  border: 1px solid #333;
+  box-shadow: 0 4px 15px var(--shadow);
+}
+
+:root[data-theme="dark"] .user-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--glow-blue), 0 8px 25px var(--shadow-hover);
+  border-color: var(--primary-blue);
+}
+
+:root[data-theme="dark"] .user-avatar,
+:root[data-theme="dark"] .leaderboard-avatar {
+  background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+  box-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .user-name,
+:root[data-theme="dark"] .leaderboard-name {
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .user-points,
+:root[data-theme="dark"] .user-org,
+:root[data-theme="dark"] .leaderboard-stats {
+  color: var(--text-gray);
+}
+
+:root[data-theme="dark"] .praise-button {
+  background: linear-gradient(135deg, var(--success-green), var(--primary-blue));
+  box-shadow: var(--glow-green);
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+:root[data-theme="dark"] .praise-button:hover {
+  box-shadow: 0 0 30px rgba(0, 230, 118, 0.5);
+  transform: translateY(-2px);
+}
+
+:root[data-theme="dark"] .points-badge {
+  background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink));
+  box-shadow: 0 0 15px rgba(255, 64, 129, 0.4);
+}
+
+:root[data-theme="dark"] .org-badge {
+  background: var(--primary-purple);
+  box-shadow: var(--glow-purple);
+}
+
+:root[data-theme="dark"] .tab {
+  color: var(--text-gray);
+  background: transparent;
+}
+
+:root[data-theme="dark"] .tab.active {
+  color: var(--primary-blue);
+  border-bottom-color: var(--primary-blue);
+  text-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .tab:hover {
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .leaderboard {
+  background: var(--bg-white);
+  border: 1px solid #333;
+  box-shadow: 0 4px 20px var(--shadow);
+}
+
+:root[data-theme="dark"] .filter-button {
+  background: var(--bg-elevated);
+  color: var(--text-gray);
+  border: 1px solid #444;
+}
+
+:root[data-theme="dark"] .filter-button.active {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+  color: #121212;
+  box-shadow: var(--glow-blue);
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .filter-button:hover {
+  border-color: var(--primary-blue);
+  color: var(--primary-blue);
+}
+
+:root[data-theme="dark"] .search-input {
+  background: var(--bg-elevated);
+  border: 1px solid #444;
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .search-input::placeholder {
+  color: var(--text-gray);
+}
+
+:root[data-theme="dark"] .search-input:focus {
+  border-color: var(--primary-blue);
+  box-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .leaderboard-item {
+  background: var(--bg-elevated);
+  border: 1px solid #333;
+}
+
+:root[data-theme="dark"] .leaderboard-item:hover {
+  border-color: var(--primary-blue);
+  box-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .leaderboard-rank.top-1 {
+  color: var(--warning-yellow);
+  text-shadow: 0 0 10px rgba(255, 214, 0, 0.5);
+}
+
+:root[data-theme="dark"] .leaderboard-rank.top-2 {
+  color: #B0B0B0;
+  text-shadow: 0 0 10px rgba(176, 176, 176, 0.3);
+}
+
+:root[data-theme="dark"] .leaderboard-rank.top-3 {
+  color: var(--accent-orange);
+  text-shadow: 0 0 10px rgba(255, 167, 38, 0.5);
+}
+
+:root[data-theme="dark"] .leaderboard-points {
+  color: var(--primary-blue);
+  text-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .login-screen {
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .login-screen h1 {
+  color: var(--primary-blue);
+  text-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .login-screen p {
+  color: var(--text-gray);
+}
+
+:root[data-theme="dark"] .login-button {
+  background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+  box-shadow: var(--glow-blue);
+}
+
+:root[data-theme="dark"] .login-button:hover {
+  box-shadow: 0 0 30px rgba(0, 229, 255, 0.5);
+}
+
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3 {
+  color: var(--text-dark);
+}
+
+:root[data-theme="dark"] .notification-badge,
+:root[data-theme="dark"] .tab-badge {
+  background: var(--accent-pink);
+  box-shadow: 0 0 15px rgba(255, 64, 129, 0.5);
+}
+
+:root[data-theme="dark"] .invite-section {
+  background: var(--bg-elevated);
+  border: 1px solid #333;
+}
+
+:root[data-theme="dark"] .container {
+  color: var(--text-dark);
+}
+
+/* Scrollbar styling for dark theme */
+:root[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: var(--bg-light);
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 5px;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}

@@ -1,0 +1,91 @@
+/* Theme: Vibrant & Playful (Enhanced Current Design) */
+:root[data-theme="vibrant"] {
+  /* Bold, energetic colors with strong gradients */
+  --primary-blue: #00C8FF;
+  --primary-purple: #7B61FF;
+  --accent-orange: #FF9500;
+  --accent-pink: #FF2D55;
+  --success-green: #34C759;
+  --warning-yellow: #FFCC00;
+  --bg-light: #F5F5F7;
+  --bg-white: #FFFFFF;
+  --text-dark: #1D1D1F;
+  --text-gray: #86868B;
+  --shadow: rgba(0, 0, 0, 0.15);
+  --shadow-hover: rgba(0, 0, 0, 0.25);
+
+  /* Gradient variations */
+  --gradient-primary: linear-gradient(135deg, #00C8FF 0%, #7B61FF 100%);
+  --gradient-warm: linear-gradient(135deg, #FF9500 0%, #FF2D55 100%);
+  --gradient-success: linear-gradient(135deg, #34C759 0%, #00C8FF 100%);
+}
+
+:root[data-theme="vibrant"] .logo {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1.75rem;
+  animation: rainbow 3s ease infinite;
+}
+
+@keyframes rainbow {
+  0%, 100% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(20deg); }
+}
+
+:root[data-theme="vibrant"] .user-card {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--bg-white), var(--bg-white)) padding-box,
+              var(--gradient-primary) border-box;
+}
+
+:root[data-theme="vibrant"] .user-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 12px 28px var(--shadow-hover);
+}
+
+:root[data-theme="vibrant"] .praise-button {
+  background: var(--gradient-success);
+  box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3);
+  font-weight: 700;
+}
+
+:root[data-theme="vibrant"] .praise-button:hover {
+  box-shadow: 0 6px 20px rgba(52, 199, 89, 0.4);
+  transform: translateY(-3px) scale(1.05);
+}
+
+:root[data-theme="vibrant"] .points-badge {
+  background: var(--gradient-warm);
+  box-shadow: 0 2px 10px rgba(255, 149, 0, 0.3);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+:root[data-theme="vibrant"] .leaderboard {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F5F5F7 100%);
+  border: 2px solid var(--bg-light);
+}
+
+:root[data-theme="vibrant"] .filter-button.active {
+  background: var(--gradient-primary);
+  box-shadow: 0 4px 15px rgba(0, 200, 255, 0.3);
+}
+
+:root[data-theme="vibrant"] .leaderboard-rank.top-1 {
+  background: var(--gradient-warm);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 2rem;
+}
+
+:root[data-theme="vibrant"] button {
+  border-radius: 28px;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}

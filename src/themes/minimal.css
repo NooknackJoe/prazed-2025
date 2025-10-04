@@ -1,0 +1,158 @@
+/* Theme: Clean & Minimal */
+:root[data-theme="minimal"] {
+  /* Soft, muted palette with pastels */
+  --primary-blue: #6B9FDB;
+  --primary-purple: #A090D9;
+  --accent-orange: #F5A962;
+  --accent-pink: #E88D9E;
+  --success-green: #7BC896;
+  --warning-yellow: #F5D76E;
+  --bg-light: #FAFAFA;
+  --bg-white: #FFFFFF;
+  --text-dark: #2C2C2C;
+  --text-gray: #999999;
+  --shadow: rgba(0, 0, 0, 0.06);
+  --shadow-hover: rgba(0, 0, 0, 0.10);
+
+  /* Border colors */
+  --border-light: #E5E5E5;
+  --border-medium: #D0D0D0;
+}
+
+:root[data-theme="minimal"] body {
+  background: var(--bg-light);
+  font-family: 'Inter', -apple-system, system-ui, sans-serif;
+}
+
+:root[data-theme="minimal"] .logo {
+  color: var(--text-dark);
+  font-weight: 600;
+  font-size: 1.5rem;
+}
+
+:root[data-theme="minimal"] .header {
+  background: var(--bg-white);
+  border-bottom: 1px solid var(--border-light);
+  box-shadow: none;
+}
+
+:root[data-theme="minimal"] .user-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px var(--shadow);
+  transition: all 0.2s ease;
+}
+
+:root[data-theme="minimal"] .user-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px var(--shadow-hover);
+  border-color: var(--primary-blue);
+}
+
+:root[data-theme="minimal"] .praise-button {
+  background: var(--primary-blue);
+  color: white;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+:root[data-theme="minimal"] .praise-button:hover {
+  background: #5A8ACC;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+:root[data-theme="minimal"] .points-badge {
+  background: var(--bg-light);
+  color: var(--text-dark);
+  border: 1px solid var(--border-medium);
+  font-weight: 600;
+}
+
+:root[data-theme="minimal"] .org-badge {
+  background: var(--bg-light);
+  color: var(--text-dark);
+  border: 1px solid var(--border-medium);
+}
+
+:root[data-theme="minimal"] .tab {
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+:root[data-theme="minimal"] .tab.active {
+  background: var(--bg-white);
+  color: var(--primary-blue);
+  border: 1px solid var(--border-light);
+}
+
+:root[data-theme="minimal"] .leaderboard {
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+:root[data-theme="minimal"] .filter-button {
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  background: var(--bg-white);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+:root[data-theme="minimal"] .filter-button.active {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+  color: white;
+}
+
+:root[data-theme="minimal"] .filter-button:hover {
+  border-color: var(--primary-blue);
+  background: rgba(107, 159, 219, 0.05);
+}
+
+:root[data-theme="minimal"] .search-input {
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-white);
+}
+
+:root[data-theme="minimal"] .search-input:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px rgba(107, 159, 219, 0.1);
+}
+
+:root[data-theme="minimal"] .leaderboard-item {
+  background: var(--bg-light);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+:root[data-theme="minimal"] .leaderboard-item:hover {
+  border-color: var(--border-light);
+  transform: none;
+}
+
+:root[data-theme="minimal"] .user-avatar,
+:root[data-theme="minimal"] .leaderboard-avatar {
+  background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+}
+
+:root[data-theme="minimal"] button {
+  border-radius: 8px;
+}
+
+:root[data-theme="minimal"] h1,
+:root[data-theme="minimal"] h2,
+:root[data-theme="minimal"] h3 {
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+:root[data-theme="minimal"] .notification-badge,
+:root[data-theme="minimal"] .tab-badge {
+  background: var(--accent-pink);
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Prazed",
+  "short_name": "Prazed",
+  "description": "Spread positivity and praise your friends, coworkers, and community",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#00C8FF",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
